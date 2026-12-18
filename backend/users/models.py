@@ -1,0 +1,25 @@
+from django.contrib.auth.models import AbstractUser  # type: ignore
+from django.db import models  # type: ignore
+
+
+def user_avatar_path(instance, filename):
+    return f'users/{filename}'
+
+
+class User(AbstractUser):
+    email = models.EmailField(
+        'Адрес электронной почты',
+        max_length=254,
+        unique=True,
+    )
+    avatar = models.ImageField(
+        'Аватар',
+        upload_to=user_avatar_path,
+        blank=True,
+        null=True,
+    )
+
+    class Meta:
+        ordering = ('id',)
+        verbose_name = 'Пользователь'
+        verbose_name_plural = 'Пользователи'
