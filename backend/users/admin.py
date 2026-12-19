@@ -2,7 +2,7 @@ from django.contrib import admin  # type: ignore
 from django.contrib.auth.admin import UserAdmin  # type: ignore
 from django.utils.html import format_html  # type: ignore
 
-from .models import User
+from .models import User, Subscription
 
 
 @admin.register(User)
@@ -30,8 +30,8 @@ class FoodgramUserAdmin(UserAdmin):
         )
 
     fieldsets = (
-        (None, {'fields': ('username', 'password')}),
-        ('Личные данные', {'fields': ('first_name', 'last_name', 'email')}),
+        (None, {'fields': ('email', 'password')}),
+        ('Личные данные', {'fields': ('username', 'first_name', 'last_name')}),
         ('Аватар', {'fields': ('avatar',)}),
         ('Права доступа', {'fields': (
             'is_active',
@@ -55,3 +55,6 @@ class FoodgramUserAdmin(UserAdmin):
             ),
         }),
     )
+
+
+admin.site.register(Subscription)

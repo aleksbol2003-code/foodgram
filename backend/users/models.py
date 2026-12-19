@@ -5,7 +5,8 @@ from django.db import models  # type: ignore
 
 
 def user_avatar_path(instance, filename):
-    return f'users/{instance.pk or uuid.uuid4().hex}/{filename}'
+    ext = filename.split('.')[-1]
+    return f'users/{uuid.uuid4().hex}.{ext}'
 
 
 class User(AbstractUser):
@@ -30,3 +31,32 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class Subscription(models.Model):
+    follower = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='subscriptions',
+        verbose_name='Подписчик'
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='subscribers',
+        verbose_name='Автор'
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['follower', 'author'],
+                name='unique_subscription'
+            ),
+        ]
+        verbose_name = 'Подписка'
+        verbose_name_plural = 'Подписки'
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.follower.username} → {self.author.username}'
