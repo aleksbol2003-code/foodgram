@@ -1,6 +1,7 @@
 from django.contrib import admin  # type: ignore
 from django.db.models import Sum  # type: ignore
 from django.utils.html import format_html_join  # type: ignore
+from django.db.models import Count  # type: ignore
 
 from .models import (
     Favorite, Ingredient, Recipe, RecipeIngredient, ShoppingCart, Tag,
@@ -27,6 +28,17 @@ class RecipeAdmin(admin.ModelAdmin):
     list_filter = ('tags', 'author')
     search_fields = ('name', 'text')
     inlines = [RecipeIngredientInline]
+
+    def get_queryset(self, request):
+        return (super().get_queryset(request)
+                .annotate(
+                    favorites_total=Count('favorited_by', distinct=True)))
+
+    @admin.display(description='Добавлений в избранное')
+    def favorites_total(self, obj):
+        return obj.favorites_total
+
+    readonly_fields = ('favorites_total',)
 
 
 @admin.register(ShoppingCart)
@@ -110,5 +122,10 @@ class FavoriteAdmin(admin.ModelAdmin):
     search_fields = ('user__email', 'recipe__name')
 
 
+@admin.register(Ingredient)
+class IngredientAdmin(admin.ModelAdmin):
+    list_display = ('name', 'measurement_unit')
+    search_fields = ('name',)
+
+
 admin.site.register(Tag)
-admin.site.register(Ingredient)

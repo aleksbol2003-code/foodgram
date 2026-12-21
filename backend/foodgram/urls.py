@@ -15,12 +15,25 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin  # type: ignore
-from django.urls import path  # type: ignore
+from django.urls import include, path  # type: ignore
 from django.conf import settings  # type: ignore
 from django.conf.urls.static import static  # type: ignore
+from rest_framework.routers import DefaultRouter  # type: ignore
+
+from recipes.views import RecipeViewSet, TagViewSet, IngredientViewSet
+from api.views import UserViewSet
+
+router = DefaultRouter()
+router.register('recipes', RecipeViewSet, basename='recipes')
+router.register('tags', TagViewSet, basename='tags')
+router.register('ingredients', IngredientViewSet, basename='ingredients')
+router.register('users', UserViewSet, basename='users')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include(router.urls)),
+    path('api/auth/', include('djoser.urls.authtoken')),
+    path('api/users/', include('djoser.urls')),
 ]
 
 if settings.DEBUG:
