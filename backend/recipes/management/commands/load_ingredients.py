@@ -8,6 +8,8 @@ from recipes.models import Ingredient
 
 
 class Command(BaseCommand):
+    """Загрузка ингредиентов из data/ingredients.json."""
+
     help = 'Загрузка ингредиентов из data/ingredients.json'
 
     def add_arguments(self, parser):
@@ -31,15 +33,19 @@ class Command(BaseCommand):
         created_count = 0
         skipped_count = 0
         for item in items:
+            name = item.get('name')
+            unit = item.get('measurement_unit')
+            if not name or not unit:
+                skipped_count += 1
+                continue
             _, created = Ingredient.objects.get_or_create(
-                name=item['name'],
-                measurement_unit=item['measurement_unit'],
+                name=name,
+                measurement_unit=unit,
             )
-            if created:
-                created_count += 1
-            else:
+            created_count += int(created)
+            if not created:
                 skipped_count += 1
 
         self.stdout.write(self.style.SUCCESS(
-            f'Загружено:{created_count}, пропущено (уже есть): {skipped_count}'
-        ))
+            f'Загружено: {created_count}, '
+            f'пропущено (уже есть): {skipped_count}'))
