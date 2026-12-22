@@ -179,6 +179,9 @@ DJOSER = {
     },
 }
 
-CSRF_TRUSTED_ORIGINS = ['http://localhost', 'http://127.0.0.1']
+CSRF_TRUSTED_ORIGINS = os.getenv(
+    'CSRF_TRUSTED_ORIGINS',
+    'http://localhost:8000,http://127.0.0.1:8000'
+).split(',')
 
 STATICFILES_DIRS = [BASE_DIR / 'docs']
