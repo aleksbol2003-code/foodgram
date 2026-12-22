@@ -20,6 +20,7 @@ from django.conf import settings  # type: ignore
 from django.conf.urls.static import static  # type: ignore
 from rest_framework.routers import DefaultRouter  # type: ignore
 
+
 from recipes.views import RecipeViewSet, TagViewSet, IngredientViewSet
 from api.views import UserViewSet
 
