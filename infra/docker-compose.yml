@@ -1,17 +1,75 @@
-version: '3.3'
+volumes:
+  pg_data:
+  static_volume:
+  media:
+  result_build:
+
 services:
+  db:
+    image: postgres:15-alpine
+    ports:
+      - "127.0.0.1:5432:5432"
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    container_name: foodgram-db
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - foodgram_network
 
   frontend:
+    # image: aleksbol2003/foodgram_frontend:latest
     container_name: foodgram-front
     build: ../frontend
     volumes:
-      - ../frontend/:/app/result_build/
+      - result_build:/app/result_build
+    networks:
+      - foodgram_network
+
+  backend:
+    # image: aleksbol2003/foodgram_backend:latest
+    build: ../backend
+    container_name: foodgram-backend
+    env_file: .env
+    environment:
+      - DB_HOST=db
+    volumes:
+      - static_volume:/backend_static
+      - media:/app/media
+      - ../data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - foodgram_network
+
   nginx:
     container_name: foodgram-proxy
     image: nginx:1.25.4-alpine
     ports:
-      - "80:80"
+      - "8000:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
-      - ../frontend/build:/usr/share/nginx/html/
-      - ../docs/:/usr/share/nginx/html/api/docs/
+      - ../frontend/build:/usr/share/nginx/html:ro
+      - ../docs:/usr/share/nginx/html/api/docs:ro
+      - static_volume:/backend_static:ro
+      - media:/media:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - foodgram_network
+
+networks:
+  foodgram_network:
+    driver: bridge
+
