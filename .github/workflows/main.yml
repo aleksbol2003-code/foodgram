@@ -106,7 +106,7 @@ jobs:
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
           script: |
             for i in $(seq 1 10); do
-              curl -fsS -o /dev/null http://localhost:8000/api/ && echo "API OK" && exit 0
+              curl -fsS -o /dev/null http://localhost:80/api/ && echo "API OK" && exit 0
               sleep 5
             done
             echo "API did not respond in 50s"
