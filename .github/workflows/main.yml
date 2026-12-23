@@ -67,9 +67,10 @@ jobs:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USER }}
           key: ${{ secrets.SSH_KEY }}
-            source: "infra/docker-compose.yml,infra/nginx.conf"
-          target: "/home/${{ secrets.USER }}/foodgram"
+          source: "infra/docker-compose.yml,infra/nginx.conf"
+          target: "/home/${{ secrets.USER }}/foodgram/infra"
           strip_components: 1
+          timeout: 60s
 
       - name: Run deploy script
         uses: appleboy/ssh-action@v1.0.3
@@ -79,7 +80,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
           script: |
-            cd /home/${{ secrets.USER }}/foodgram
+            cd /home/${{ secrets.USER }}/foodgram/infra
             sudo docker compose down
             rm -f .env
             echo "SECRET_KEY=${{ secrets.SECRET_KEY }}" > .env
@@ -105,9 +106,9 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
           script: |
-            for i in $(seq 1 10); do
-              curl -fsS -o /dev/null http://localhost:8000/api/ && echo "API OK" && exit 0
+            for i in $(seq 1 20); do
+              curl -fsS -m 5 -o /dev/null http://localhost:80/api/recipes/ && echo "API OK" && exit 0
               sleep 5
             done
-            echo "API did not respond in 50s"
+            echo "API did not respond in 100s"
             exit 1
