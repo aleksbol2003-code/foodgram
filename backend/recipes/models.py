@@ -1,15 +1,28 @@
 import uuid
+from datetime import date  # type: ignore
 
 from django.conf import settings  # type: ignore
 from django.db import models  # type: ignore
 from django.core.validators import MinValueValidator  # type: ignore
 
 
+MAX_INGREDIENT_NAME_LENGTH = 128
+MAX_MEASUREMENT_UNIT_LENGTH = 64
+MAX_TAG_NAME_LENGTH = 32
+MAX_TAG_SLUG_LENGTH = 32
+MAX_RECIPE_NAME_LENGTH = 256
+MIN_COOKING_TIME = 1
+MIN_INGREDIENT_AMOUNT = 1
+IMAGE_UPLOAD_DIR = 'recipes/images'
+
+
 class Ingredient(models.Model):
     """Модель ингредиента."""
 
-    name = models.CharField("Название", max_length=128)
-    measurement_unit = models.CharField('Единица измерения', max_length=64)
+    name = models.CharField(
+        'Название', max_length=MAX_INGREDIENT_NAME_LENGTH)
+    measurement_unit = models.CharField(
+        'Единица измерения', max_length=MAX_MEASUREMENT_UNIT_LENGTH)
 
     class Meta:
         constraints = [
@@ -29,8 +42,10 @@ class Ingredient(models.Model):
 class Tag(models.Model):
     """Тег: название и slug. Все атрибуты обязательны и уникальны."""
 
-    name = models.CharField('Название', max_length=32, unique=True)
-    slug = models.SlugField('Slug', max_length=32, unique=True)
+    name = models.CharField(
+        'Название', max_length=MAX_TAG_NAME_LENGTH, unique=True)
+    slug = models.SlugField(
+        'Slug', max_length=MAX_TAG_SLUG_LENGTH, unique=True)
 
     class Meta:
         verbose_name = 'Тег'
@@ -42,10 +57,9 @@ class Tag(models.Model):
 
 
 def recipe_image_path(instance, filename):
-    from datetime import date
     ext = filename.split('.')[-1].lower()
     today = date.today().strftime('%Y/%m')
-    return f'recipes/images/{today}/{uuid.uuid4().hex}.{ext}'
+    return f'{IMAGE_UPLOAD_DIR}/{today}/{uuid.uuid4().hex}.{ext}'
 
 
 class Recipe(models.Model):
@@ -54,10 +68,10 @@ class Recipe(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='recipes',
-        verbose_name='Автор публикации'
+        verbose_name='Автор публикации',
     )
-    name = models.CharField('Название блюда', max_length=256)
+    name = models.CharField(
+        'Название блюда', max_length=MAX_RECIPE_NAME_LENGTH)
     image = models.ImageField(
         'Фотография блюда',
         upload_to=recipe_image_path,
@@ -66,7 +80,7 @@ class Recipe(models.Model):
     text = models.TextField('Описание блюда/рецепт')
     cooking_time = models.PositiveIntegerField(
         'Время приготовления (мин)',
-        validators=[MinValueValidator(1)]
+        validators=[MinValueValidator(MIN_COOKING_TIME)],
     )
     tags = models.ManyToManyField(
         Tag,
@@ -77,6 +91,7 @@ class Recipe(models.Model):
         'Дата публикации', auto_now_add=True, db_index=True)
 
     class Meta:
+        default_related_name = 'recipes'
         verbose_name = 'Рецепт'
         verbose_name_plural = 'Рецепты'
         ordering = ['-pub_date']
@@ -102,14 +117,14 @@ class RecipeIngredient(models.Model):
     )
     amount = models.PositiveIntegerField(
         'Количество',
-        validators=[MinValueValidator(1)],
+        validators=[MinValueValidator(MIN_INGREDIENT_AMOUNT)],
     )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
                 fields=('recipe', 'ingredient'),
-                name='unique_recipe_ingredient'
+                name='unique_recipe_ingredient',
             ),
         ]
         verbose_name = 'Ингредиент в рецепте'
@@ -123,59 +138,49 @@ class RecipeIngredient(models.Model):
         )
 
 
-class Favorite(models.Model):
+class BaseUserRecipe(models.Model):
+    """Базовая модель связи «пользователь — рецепт»."""
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='favorites',
-        verbose_name='Пользователь'
+        verbose_name='Пользователь',
     )
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
-        related_name='favorited_by',
-        verbose_name='Рецепт'
+        verbose_name='Рецепт',
     )
 
     class Meta:
+        abstract = True
+        ordering = ('-id',)
+
+    def __str__(self):
+        return f'{self.user.username} — {self.recipe.name}'
+
+
+class Favorite(BaseUserRecipe):
+    class Meta:
+        default_related_name = 'favorites'
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'recipe'],
-                name='unique_favorite'
-            )
+                fields=('user', 'recipe'),
+                name='unique_favorite',
+            ),
         ]
         verbose_name = 'Избранное'
         verbose_name_plural = 'Избранные'
-        ordering = ['-id']
-
-    def __str__(self):
-        return f'{self.user.username} — {self.recipe.name}'
 
 
-class ShoppingCart(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='shopping_carts',
-        verbose_name='Пользователь'
-    )
-    recipe = models.ForeignKey(
-        Recipe,
-        on_delete=models.CASCADE,
-        related_name='in_carts',
-        verbose_name='Рецепт'
-    )
-
+class ShoppingCart(BaseUserRecipe):
     class Meta:
+        default_related_name = 'shopping_carts'
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'recipe'],
-                name='unique_shopping_carts'
-            )
+                fields=('user', 'recipe'),
+                name='unique_shopping_carts',
+            ),
         ]
         verbose_name = 'Список покупок'
         verbose_name_plural = 'Списки покупок'
-        ordering = ['-id']
-
-    def __str__(self):
-        return f'{self.user.username} — {self.recipe.name}'

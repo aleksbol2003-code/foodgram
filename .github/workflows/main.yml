@@ -2,9 +2,7 @@ name: Main Foodgram CI/CD Workflow
 
 on:
   push:
-    branches: [main, deploy/docker-vm-setup]
-  pull_request:
-    branches: [main]
+    branches: [deploy/docker-vm-setup]
 
 jobs:
   tests:

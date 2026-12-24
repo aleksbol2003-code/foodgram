@@ -3,6 +3,8 @@ import uuid
 from django.contrib.auth.models import AbstractUser  # type: ignore
 from django.db import models  # type: ignore
 
+MAX_EMAIL_LENGTH = 254
+
 
 def user_avatar_path(instance, filename):
     ext = filename.split('.')[-1]
@@ -12,7 +14,7 @@ def user_avatar_path(instance, filename):
 class User(AbstractUser):
     email = models.EmailField(
         'Адрес электронной почты',
-        max_length=254,
+        max_length=MAX_EMAIL_LENGTH,
         unique=True,
     )
     avatar = models.ImageField(
@@ -25,7 +27,7 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
 
     class Meta:
-        ordering = ('id',)
+        ordering = ['username',]
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
 
@@ -46,6 +48,11 @@ class Subscription(models.Model):
         related_name='subscribers',
         verbose_name='Автор'
     )
+    created_at = models.DateTimeField(
+        'Дата подписки',
+        auto_now_add=True,
+        db_index=True,
+    )
 
     class Meta:
         constraints = [
@@ -53,10 +60,14 @@ class Subscription(models.Model):
                 fields=['follower', 'author'],
                 name='unique_subscription'
             ),
+            models.CheckConstraint(
+                condition=~models.Q(follower=models.F('author')),
+                name='no_self_subscription',
+            ),
         ]
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
-        ordering = ['-id']
+        ordering = ['-created_at',]
 
     def __str__(self):
         return f'{self.follower.username} → {self.author.username}'
