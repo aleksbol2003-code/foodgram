@@ -27,7 +27,7 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
 
     class Meta:
-        ordering = ['username',]
+        ordering = ['username']
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
 
@@ -67,7 +67,7 @@ class Subscription(models.Model):
         ]
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
-        ordering = ['-created_at',]
+        ordering = ['-created_at']
 
     def __str__(self):
         return f'{self.follower.username} → {self.author.username}'
