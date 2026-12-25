@@ -42,20 +42,14 @@ class RecipeFilter(django_filters.FilterSet):
         fields = ['tags', 'author']
 
     def filter_is_favorited(self, queryset, name, value):
-        user = self.request.user
-        if user.is_authenticated and value:
-            return queryset.filter(favorited_by__user=user)
-        if user.is_authenticated and value is False:
-            return queryset.exclude(favorited_by__user=user)
-        return queryset
+        if not self.request.user.is_authenticated:
+            return queryset.none()
+        return queryset.filter(favorites__user=self.request.user)
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
-        user = self.request.user
-        if user.is_authenticated and value:
-            return queryset.filter(in_carts__user=user)
-        if user.is_authenticated and value is False:
-            return queryset.exclude(in_carts__user=user)
-        return queryset
+        if not self.request.user.is_authenticated:
+            return queryset.none()
+        return queryset.filter(shopping_carts__user=self.request.user)
 
 
 class IngredientFilter(django_filters.FilterSet):
